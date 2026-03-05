@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv
+env/
+venv/
+ENV/
+db/
+projects/*/session.json
+projects/*/generated.json
+projects/*/link_plan.json
+data/sites_db.json
+# Keep project configs but maybe not sessions
+# projects/
+# Only keep the structure
+!projects/
+!projects/*
+!projects/*/config.json
+!projects/*/sites.txt
+!projects/*/brand_information.md
+!projects/*/avatar.*

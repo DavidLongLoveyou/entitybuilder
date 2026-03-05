@@ -393,6 +393,102 @@ def _build_multi_diagram(wheels, money_site, non_clickable):
 
 
 # ============================================================
+# WHEEL SUGGESTIONS (V2 — for dashboard & Antigravity)
+# ============================================================
+
+def suggest_wheels(active_sites, money_site, project_config=None):
+    """
+    Generate wheel suggestions with explanations.
+    Used by dashboard and Antigravity to suggest optimal wheel sets.
+
+    Returns:
+        {
+            'suggestions': [
+                {
+                    'wheel_name': 'blog',
+                    'sites': ['blogger.com', 'wordpress.com', ...],
+                    'reason': 'Blog platforms grouped for content wheel',
+                    'strategy': 'Post blog articles with links to each other + money site',
+                    'priority': 'high'
+                },
+                ...
+            ],
+            'warnings': ['quora.com does not support clickable profile links'],
+            'total_link_slots': 12,
+            'recommendation': 'Start with blog wheel (strongest dofollow links)'
+        }
+    """
+    plan = generate_link_wheel(active_sites, money_site)
+
+    suggestions = []
+    warnings = []
+
+    for wheel in plan.get('wheels', []):
+        cat = wheel['name'].replace('_', ' ').title()
+        size = wheel['size']
+
+        # Per-category strategy
+        strategies = {
+            'blog': 'Post SEO-optimized articles with anchor text links. Each blog links to next in chain + money site.',
+            'profile': 'Fill all profile fields, especially bio + website URL. Social links section for wheel connections.',
+            'social': 'Create posts/pins with links. Use profile bio for money site link.',
+            'mixed': 'Diverse link placements: bios, posts, and social links depending on each site capabilities.',
+        }
+
+        base_cat = wheel['name'].split('_')[0] if '_' in wheel['name'] else wheel['name']
+        strategy = strategies.get(base_cat, strategies['mixed'])
+
+        priority = 'high' if base_cat in ('blog',) else 'medium'
+
+        suggestions.append({
+            'wheel_name': cat,
+            'sites': wheel['chain'],
+            'size': size,
+            'reason': f'{cat} platforms grouped — {size} sites in wheel',
+            'strategy': strategy,
+            'priority': priority,
+            'links': wheel['links'],
+        })
+
+    # Warnings for non-clickable sites
+    for site in plan.get('non_clickable', []):
+        warnings.append(
+            f"{site['site']} — {site.get('note', 'does not support clickable links')}"
+        )
+
+    # Overall recommendation
+    if suggestions:
+        high_priority = [s for s in suggestions if s['priority'] == 'high']
+        if high_priority:
+            recommendation = (
+                f"Start with {high_priority[0]['wheel_name']} wheel "
+                f"({high_priority[0]['size']} sites — strongest link value)"
+            )
+        else:
+            recommendation = (
+                f"Start with {suggestions[0]['wheel_name']} wheel "
+                f"({suggestions[0]['size']} sites)"
+            )
+    else:
+        recommendation = "Not enough linkable sites to form a wheel. Scout more sites."
+
+    # Count total link slots
+    total_slots = sum(
+        len(s.get('links', []))
+        for s in suggestions
+    )
+
+    return {
+        'suggestions': suggestions,
+        'warnings': warnings,
+        'total_link_slots': total_slots,
+        'recommendation': recommendation,
+        'diagram': plan.get('diagram', ''),
+        'config': plan.get('config', {}),
+    }
+
+
+# ============================================================
 # PER-SITE INSTRUCTIONS
 # ============================================================
 
@@ -466,6 +562,50 @@ _CATEGORY_RECS = {
         'Tham gia organic trước khi post links',
     ],
 }
+
+
+def generate_single_site_analysis(site_name):
+    """
+    Generate analysis for a single site.
+    Returns a formatted string with capabilities, link placements, and recommendations.
+    Used by generate_site_instructions to embed analysis per-site.
+    """
+    db = load_sites_db()
+    info = db.get(site_name)
+
+    if not info:
+        return f"\nSITE ANALYSIS ({site_name}):\n  ❓ Chưa có trong database — tự phân tích khi đăng ký.\n"
+
+    cat = info.get('category', 'unknown')
+    caps = info.get('capabilities', [])
+    placements = info.get('link_placement', {})
+    signup = info.get('signup_methods', [])
+    notes = info.get('notes', '')
+
+    lines = [f"\nSITE ANALYSIS ({site_name} — {cat}):"]
+    lines.append(f"  Signup: {', '.join(signup)}")
+    lines.append(f"  Capabilities: {', '.join(caps)}")
+
+    # Link placement details
+    for place_key, place_info in placements.items():
+        clickable = place_info.get('clickable', False)
+        max_l = place_info.get('max_links', 0)
+        note = place_info.get('note', '')
+        icon = '✅' if clickable else '⚠️'
+        click_text = 'clickable' if clickable else 'NOT clickable'
+        lines.append(f"  {icon} {place_key}: {click_text} (max {max_l}) — {note}")
+
+    # Category recommendations
+    recs = _CATEGORY_RECS.get(cat, [])
+    if recs:
+        lines.append(f"  📋 Recommendations:")
+        for rec in recs:
+            lines.append(f"    → {rec}")
+
+    if notes:
+        lines.append(f"  💡 {notes}")
+
+    return "\n".join(lines)
 
 
 def generate_site_analysis_report(active_sites):

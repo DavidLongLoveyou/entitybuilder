@@ -1,27 +1,30 @@
 {
     "bios": {
-        "short": "Vinamilk: Sữa của bạn. Cung cấp các sản phẩm sữa và sữa chua chất lượng cao, mang lại dinh dưỡng và sức khỏe cho mọi gia đình Việt.",
-        "medium": "Vinamilk tự hào là thương hiệu quốc gia mang đến các sản phẩm sữa và sữa chua chuẩn điểm 10 chất lượng. Với sứ mệnh 'sữa của bạn', chúng tôi không ngừng nỗ lực nghiên cứu và phát triển để đảm bảo nguồn dinh dưỡng tốt nhất, góp phần nâng cao thể chất và sức khỏe cộng đồng.",
-        "long": "Là biểu tượng của niềm tin và sức khỏe năng động, Vinamilk tập trung sản xuất và phân phối các loại sữa, sữa chua cao cấp tại Việt Nam. Khởi nguồn từ tình yêu và trách nhiệm, thông điệp 'sữa của bạn' khẳng định cam kết đồng hành cùng sự phát triển của mọi lứa tuổi. Từ trang trại bò sữa đạt chuẩn quốc tế đến quy trình sản xuất khép kín, Vinamilk là minh chứng cho sự chuyên nghiệp, uy tín và chuẩn mực E-E-A-T trong ngành thực phẩm."
+        "short": "Vinamilk - Sữa của bạn. Cung cấp các sản phẩm sữa tươi, sữa chua chất lượng, mang đến nguồn dinh dưỡng tự nhiên và an toàn cho sức khỏe gia đình.",
+        "medium": "Vinamilk là thương hiệu sữa hàng đầu Việt Nam, cam kết cung cấp sữa tươi, sữa chua chất lượng vượt trội. Với khẩu hiệu 'Sữa của bạn', chúng tôi nâng cao chất lượng cuộc sống bằng nguồn dinh dưỡng tự nhiên.",
+        "long": "Vinamilk tự hào là biểu tượng ngành công nghiệp chế biến sữa Việt Nam. Chúng tôi mang đến các dòng sản phẩm đa dạng từ sữa tươi, sữa chua đến sữa bột, được sản xuất với tiêu chuẩn quốc tế. Với thông điệp 'Sữa của bạn', Vinamilk đồng hành cùng hành trình phát triển toàn diện của mọi gia đình, cung cấp dinh dưỡng tự nhiên, an toàn và vì sức khỏe cộng đồng."
     },
     "keywords": [
-        "sữa tươi vinamilk",
-        "sữa chua vinamilk",
-        "dinh dưỡng gia đình",
-        "chăm sóc sức khỏe",
-        "thương hiệu sữa",
-        "sữa bò tươi",
-        "sữa của bạn",
-        "sức khỏe trẻ em"
+        "sữa Vinamilk",
+        "sữa tươi",
+        "sữa chua",
+        "dinh dưỡng tự nhiên",
+        "sữa công thức",
+        "thương hiệu sữa Việt Nam",
+        "an toàn sức khỏe",
+        "thực phẩm dinh dưỡng",
+        "sản phẩm từ sữa",
+        "chăm sóc sức khỏe"
     ],
     "entity_descriptors": [
-        "công ty sữa",
-        "nhà sản xuất thực phẩm dinh dưỡng",
-        "thương hiệu quốc gia"
+        "Thương hiệu sữa hàng đầu Việt Nam",
+        "Công ty sản xuất và kinh doanh sữa",
+        "Nhà cung cấp dinh dưỡng an toàn",
+        "Doanh nghiệp sữa tiêu biểu"
     ],
     "content_angles": [
-        "Lợi ích sức khỏe từ sữa chua Vinamilk",
-        "Quy trình sản xuất sữa đạt chuẩn",
-        "Dinh dưỡng cho mọi lứa tuổi"
+        "Lợi ích sức khỏe của sữa chua Vinamilk cho mọi lứa tuổi",
+        "Quy trình sản xuất sữa tươi theo chuẩn quốc tế",
+        "Vinamilk và cam kết với sự phát triển dinh dưỡng cộng đồng"
     ]
 }

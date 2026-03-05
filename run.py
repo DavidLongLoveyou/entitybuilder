@@ -14,6 +14,14 @@ import time
 import random
 from datetime import datetime
 
+# Fix Unicode output on Windows (cp1252 can't handle emoji/box chars)
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        os.environ.setdefault('PYTHONIOENCODING', 'utf-8')
+
 # Add paths
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(SCRIPT_DIR, 'scripts'))
@@ -22,7 +30,9 @@ from db import (
     init_db, create_project, get_project_by_name, add_task,
     get_pending_tasks, update_task_status, get_all_tasks,
     get_human_needed_tasks, get_task_summary,
-    save_account, get_account
+    save_account, get_account,
+    get_cookie, save_timeline, get_aged_accounts,
+    get_generated_content, get_stale_recipes
 )
 from recipe_manager import load_recipe, save_recipe
 from nap_generator import generate_variations
@@ -35,7 +45,8 @@ from session_manager import (
 from link_wheel import (
     generate_link_wheel, generate_site_link_instructions,
     save_link_plan, load_link_plan, get_site_capabilities,
-    generate_site_analysis_report
+    generate_site_analysis_report, generate_single_site_analysis,
+    suggest_wheels
 )
 
 
@@ -165,6 +176,43 @@ def init_project_db(config, sites):
     return pid
 
 
+def init_project_db_v2(config, sites):
+    """Initialize database with phase-based tasks for V2 execution."""
+    init_db()
+
+    pid = create_project(
+        config['_project_name'],
+        config['brand_name'],
+        config.get('niche', ''),
+        config.get('money_site', ''),
+        config['_project_dir']
+    )
+
+    # V2 phases in execution order
+    PHASES = ['register', 'login', 'profile', 'post', 'interact', 'comment']
+
+    # Phase groups — shortcuts for common combos
+    PHASE_GROUPS = {
+        'setup': ['register', 'login', 'profile'],  # Gom đăng ký + đăng nhập + profile
+        'engage': ['post', 'interact', 'comment'],   # Gom tương tác
+    }
+
+    existing = get_all_tasks(pid)
+    existing_keys = {(t['site_name'], t['phase']) for t in existing}
+
+    new_count = 0
+    for site in sites:
+        for phase in PHASES:
+            if (site, phase) not in existing_keys:
+                add_task(pid, site, phase)
+                new_count += 1
+
+    if new_count > 0:
+        info(f"Added {new_count} new tasks ({len(sites)} sites × {len(PHASES)} phases)")
+
+    return pid
+
+
 # ============================================================
 # INSTRUCTION GENERATION
 # ============================================================
@@ -206,6 +254,36 @@ def generate_site_instructions(config, site_name, generated_data, nap_data, link
     if link_plan:
         link_instructions = generate_site_link_instructions(site_name, link_plan)
 
+    # Per-site analysis (embedded into instructions)
+    site_analysis = generate_single_site_analysis(site_name)
+
+    # Avatar detection
+    avatar_path = None
+    project_dir = config.get('_project_dir', '')
+    for ext in ['jpg', 'jpeg', 'png', 'webp', 'gif']:
+        candidate = os.path.join(project_dir, f'avatar.{ext}')
+        if os.path.exists(candidate):
+            avatar_path = candidate
+            break
+
+    avatar_instructions = ""
+    if avatar_path:
+        avatar_instructions = f"""
+AVATAR/PHOTO HANDLING:
+  📷 File: {avatar_path}
+  ⚠️ QUAN TRỌNG — TRÁNH LẶP VÔ ÍCH:
+  - Nếu site cho phép BỎ QUA avatar (có nút Skip / Next / Later / X) → BỎ QUA, tiếp tục setup profile.
+  - Nếu site BẮT BUỘC upload avatar/photo VÀ KHÔNG CÓ cách bỏ qua (popup chặn, không có Skip):
+    → THỬ upload file: {avatar_path} (tìm nút Upload/Choose file/Add photo)
+    → Nếu upload THẤT BẠI hoặc bị loop (thử quá 2 lần) → SKIP NGAY:
+      1. Report status = HUMAN_NEEDED
+      2. human_reason = 'avatar_required'
+      3. Screenshot trang bị chặn
+      4. ĐÓNG tab → chuyển sang site tiếp theo
+    → KHÔNG được thử lại quá 2 lần. Tránh lặp tốn thời gian.
+  - Nếu site KHÔNG yêu cầu avatar → bỏ qua hoàn toàn.
+"""
+
     instructions = f"""You are the Entity Builder automation agent. Create a profile on {site_name} for "{brand}".
 
 GMAIL SESSION: Already logged in as {gmail} via Google OAuth.
@@ -218,7 +296,7 @@ STRATEGY (try in order):
    Khi click "Sign in with Google" → một CỬA SỔ POPUP NHỎ sẽ mở ra (accounts.google.com).
    → PHẢI chuyển sang cửa sổ/tab popup đó (tìm tab accounts.google.com)
    → Click chọn tài khoản {gmail} trong popup
-   → Popup tự đóng → quay lại tab site gốc
+   → Tiếp tục nhấn continue, chấp nhận điều khoản → tự động quay lại tab site gốc
    → KHÔNG tìm kiếm trên tab cũ — account chooser NẰM TRONG POPUP!
 2. EMAIL REGISTRATION (fallback): Use {gmail}
 
@@ -228,7 +306,7 @@ PROFILE DATA:
 - Bio (medium): {bio_medium}
 - Website: {money_site}
 - Location: {nap_data.get('address', '')}
-{caps_hint}{recipe_hint}{link_instructions}
+{caps_hint}{recipe_hint}{link_instructions}{avatar_instructions}{site_analysis}
 
 STEPS:
 1. ⚠️ ĐÓNG TẤT CẢ tab cũ từ site trước (giữ lại tab Gmail duy nhất)
@@ -261,9 +339,9 @@ Nếu site yêu cầu verify email/OTP sau đăng ký:
 3. Mở email → lấy OTP code hoặc click confirm link
 4. Quay lại tab {site_name} → nhập OTP hoặc xác nhận
 5. Nếu không thấy email sau 15s → check Spam
-6. CHỈ báo HUMAN_NEEDED nếu: CAPTCHA hình ảnh / Phone SMS / Manual approval
+6. CHỈ báo HUMAN_NEEDED nếu: CAPTCHA hình ảnh / Phone SMS / Manual approval / Avatar upload bắt buộc không skip được
 
-STOP IF: CAPTCHA hình ảnh / Phone SMS verify / Site error → report status as HUMAN_NEEDED
+STOP IF: CAPTCHA hình ảnh / Phone SMS verify / Avatar bắt buộc (sau 2 lần thử) / Site error → report status as HUMAN_NEEDED
 
 ⚠️ HUMAN_NEEDED → SKIP & TIẾP TỤC:
 Nếu site yêu cầu CAPTCHA/Phone SMS → KHÔNG DỪNG. Chỉ:
@@ -275,7 +353,7 @@ User sẽ xử lý các site HUMAN_NEEDED SAU KHI toàn bộ queue hoàn tất.
 
 RETURN:
 - status: SUCCESS / HUMAN_NEEDED / SITE_ERROR / PARTIAL
-- human_reason: (nếu HUMAN_NEEDED) 'captcha' / 'phone_sms' / 'manual_approval' / mô tả
+- human_reason: (nếu HUMAN_NEEDED) 'captcha' / 'phone_sms' / 'manual_approval' / 'avatar_required' / mô tả
 - auth_method: google_oauth / email / none
 - profile_url: URL of profile page
 - links_placed: list of links placed and where
@@ -462,6 +540,20 @@ Tạo project mới:
     parser.add_argument('--new-session', action='store_true', help='Bắt đầu session mới (bỏ qua session cũ)')
     parser.add_argument('--human', action='store_true', help='Xem danh sách site cần xử lý tay + hướng dẫn')
 
+    # V2 args
+    parser.add_argument('--phase',
+                        choices=['register', 'login', 'profile', 'post', 'interact', 'comment',
+                                 'setup', 'engage', 'all'],
+                        help='V2: Chạy phase cụ thể hoặc group (setup=register+login+profile, engage=post+interact+comment, all)')
+    parser.add_argument('--exec', action='store_true',
+                        help='V2: Chạy bằng Playwright executor (thay vì text instructions)')
+    parser.add_argument('--workers', type=int, default=5,
+                        help='V2: Số worker đồng thời (default: 5)')
+    parser.add_argument('--headless', action='store_true',
+                        help='V2: Chạy browser headless (không hiển thị)')
+    parser.add_argument('--export', choices=['accounts', 'timeline', 'activity', 'content'],
+                        help='V2: Xuất dữ liệu ra CSV')
+
     args = parser.parse_args()
 
     # No project → interactive menu
@@ -475,7 +567,7 @@ Tạo project mới:
     config = load_config(args.project)
     sites = load_sites(args.project)
 
-    # 2. Validate config — with fix hints
+    # 2. Validate config
     errors = validate_config(config)
     if errors:
         err("Config chưa hoàn chỉnh:\n")
@@ -487,6 +579,19 @@ Tạo project mới:
 
     ok(f"Brand: {config['brand_name']}")
     ok(f"Sites: {len(sites)} active")
+
+    # === V2 EXPORT MODE ===
+    if args.export:
+        project_id = init_project_db(config, sites)
+        export_data(args.project, project_id, args.export)
+        return
+
+    # === V2 EXEC MODE (Playwright recipe-driven) ===
+    if args.exec or args.phase:
+        run_v2_executor(args, config, sites)
+        return
+
+    # === V1 MODE (text instructions for browser_subagent) ===
 
     # 3. Init DB
     project_id = init_project_db(config, sites)
@@ -517,6 +622,8 @@ Tạo project mới:
                 print(f"     📋 Giải CAPTCHA → Save profile")
             elif 'phone' in reason.lower() or 'sms' in reason.lower():
                 print(f"     📋 Nhập mã SMS xác minh")
+            elif 'avatar' in reason.lower():
+                print(f"     📋 Upload avatar/photo thủ công → Save profile")
             elif 'approval' in reason.lower():
                 print(f"     📋 Chờ review (thường 1-2 ngày)")
             else:
@@ -560,12 +667,7 @@ Tạo project mới:
     nap_data = generate_variations(config)
     ok(f"NAP: {nap_data.get('name')}")
 
-    # 6b. Site Analysis Report (hiện trước link wheel)
-    if resume_from in ('validate', 'bio_generation'):
-        report = generate_site_analysis_report(sites)
-        print(report)
-
-    # 6c. Link Wheel Planning
+    # 6b. Link Wheel Planning
     link_plan = load_link_plan(args.project)
     if not link_plan:
         header("LINK WHEEL", "🔗")
@@ -671,6 +773,245 @@ Tạo project mới:
             print(f"  {i}. {t['site_name']} — {reason}")
         print(f"\n  💡 Xem chi tiết: python run.py {args.project} --human")
         print(f"{'─'*50}")
+
+
+# ============================================================
+# V2 EXECUTOR — Recipe-driven Playwright execution
+# ============================================================
+
+def run_v2_executor(args, config, sites):
+    """V2 execution mode: recipe-driven Playwright automation."""
+    import asyncio
+
+    phase = args.phase or 'all'
+    headless = getattr(args, 'headless', False)
+    max_workers = getattr(args, 'workers', 5)
+
+    header(f"V2 EXECUTOR — Phase: {phase.upper()}", "🚀")
+
+    # Init DB with per-phase tasks
+    project_id = init_project_db_v2(config, sites)
+
+    # Load data
+    generated = load_generated(args.project)
+    nap_data = generate_variations(config)
+    ok(f"NAP: {nap_data.get('name')}")
+
+    # Link wheel
+    link_plan = load_link_plan(args.project)
+    if not link_plan:
+        plan = generate_link_wheel(sites, config.get('money_site', ''))
+        if plan.get('chain'):
+            save_link_plan(args.project, plan)
+            link_plan = plan
+            ok(f"Link plan: {len(plan['chain'])} sites")
+
+    # Phase groups — shortcuts for common combos
+    PHASE_GROUPS = {
+        'setup': ['register', 'login', 'profile'],
+        'engage': ['post', 'interact', 'comment'],
+    }
+
+    # Get tasks for requested phase(s)
+    all_tasks = get_all_tasks(project_id)
+    if phase == 'all':
+        pending = [t for t in all_tasks if t['status'] == 'PENDING']
+    elif phase in PHASE_GROUPS:
+        target_phases = PHASE_GROUPS[phase]
+        pending = [t for t in all_tasks
+                   if t['phase'] in target_phases and t['status'] == 'PENDING']
+        ok(f"Phase group '{phase}' = {' + '.join(target_phases)}")
+    else:
+        pending = [t for t in all_tasks
+                   if t['phase'] == phase and t['status'] == 'PENDING']
+
+    # Filter by site if specified
+    if args.site:
+        pending = [t for t in pending if t['site_name'] == args.site]
+
+    if not pending:
+        ok(f"No pending tasks for phase '{phase}'!")
+        print_summary(project_id, config, sites, compact=True)
+        return
+
+    info(f"{len(pending)} tasks pending")
+
+    # Check recipe availability
+    from db import get_recipe_from_db
+    no_recipe = []
+    has_recipe = []
+    for t in pending:
+        recipe = get_recipe_from_db(t['site_name'])
+        if recipe and recipe.get('recipe_json'):
+            has_recipe.append(t)
+        else:
+            no_recipe.append(t)
+            update_task_status(t['id'], 'HUMAN_NEEDED',
+                               human_reason='no_recipe — run /scout first')
+
+    if no_recipe:
+        warn(f"{len(no_recipe)} sites have no recipe — marked HUMAN_NEEDED")
+        for t in no_recipe:
+            print(f"     → {t['site_name']} — needs /scout")
+
+    if not has_recipe:
+        err("No executable tasks. Run /scout first for these sites.")
+        return
+
+    # Cookie reuse check
+    cookie_sites = []
+    for t in has_recipe:
+        cookie = get_cookie(t['site_name'], project_id)
+        if cookie and t['phase'] in ('login', 'profile', 'post', 'interact', 'comment'):
+            cookie_sites.append(t['site_name'])
+    if cookie_sites:
+        ok(f"Cookie reuse: {len(cookie_sites)} sites have saved cookies")
+
+    # Dry run
+    if args.dry_run:
+        header("DRY RUN (V2)", "🔍")
+        for i, t in enumerate(has_recipe, 1):
+            recipe = get_recipe_from_db(t['site_name'])
+            has_cookie = "🍪" if t['site_name'] in cookie_sites else "  "
+            progress(i, len(has_recipe), f"{t['site_name']} [{t['phase']}]")
+            print(f"  {has_cookie} Recipe: {recipe['category']} | "
+                  f"Phase: {t['phase']} | Status: {t['status']}")
+        print_summary(project_id, config, sites, compact=True)
+        return
+
+    # Execute with WorkerPool
+    from worker_pool import WorkerPool
+
+    pool_config = {
+        'worker_pool': {
+            'max_concurrent': max_workers,
+            'max_per_domain': 1,
+            'delay_between_tasks': 3,
+            'headless': headless,
+            'captcha_provider': config.get('captcha_provider', 'gemini'),
+        }
+    }
+
+    pool = WorkerPool.from_config(pool_config)
+
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    try:
+        results = loop.run_until_complete(
+            pool.run(
+                tasks=has_recipe,
+                config=config,
+                generated_data=generated,
+                nap_data=nap_data,
+                link_plan=link_plan,
+                project_id=project_id,
+            )
+        )
+    finally:
+        loop.close()
+
+    # Report
+    print_summary(project_id, config, sites)
+
+    # Show HUMAN_NEEDED
+    human_tasks = get_human_needed_tasks(project_id)
+    if human_tasks:
+        header("CẦN XỬ LÝ TAY", "⚠️")
+        print(f"  {len(human_tasks)} site(s) cần xử lý:")
+        for t in human_tasks:
+            reason = t.get('human_reason', 'Unknown')
+            print(f"  → {t['site_name']} [{t['phase']}]: {reason}")
+        print(f"\n  💡 python run.py {args.project} --human")
+
+    # Stale recipe alert
+    stale = get_stale_recipes()
+    if stale:
+        warn(f"{len(stale)} recipes need re-scouting:")
+        for r in stale:
+            print(f"  → /scout {r['site_name']}")
+
+
+# ============================================================
+# V2 DATA EXPORT
+# ============================================================
+
+def export_data(project_name, project_id, export_type):
+    """Export data to CSV."""
+    import csv
+
+    header(f"EXPORT — {export_type.upper()}", "📤")
+
+    out_dir = os.path.join(SCRIPT_DIR, 'projects', project_name)
+    out_file = os.path.join(out_dir, f'{export_type}.csv')
+
+    if export_type == 'accounts':
+        from db import get_connection
+        conn = get_connection()
+        rows = conn.execute(
+            'SELECT a.*, t.phase, t.status as task_status '
+            'FROM accounts a '
+            'LEFT JOIN tasks t ON a.project_id = t.project_id AND a.site_name = t.site_name '
+            'WHERE a.project_id=?',
+            (project_id,)
+        ).fetchall()
+        conn.close()
+
+        with open(out_file, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(['site', 'username', 'email', 'profile_url', 'status', 'created'])
+            for r in rows:
+                writer.writerow([r['site_name'], r['username'], r['email'],
+                                r['profile_url'], r['status'], r['created_at']])
+
+    elif export_type == 'timeline':
+        from db import get_timeline
+        rows = get_timeline(project_id)
+
+        with open(out_file, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(['site', 'registered', 'last_login', 'last_activity', 'activity_count'])
+            for r in rows:
+                writer.writerow([r['site_name'], r['registered_at'],
+                                r.get('last_login_at', ''), r.get('last_activity_at', ''),
+                                r.get('activity_count', 0)])
+
+    elif export_type == 'activity':
+        from db import get_connection
+        conn = get_connection()
+        rows = conn.execute(
+            'SELECT oa.*, a.site_name '
+            'FROM organic_activities oa '
+            'JOIN accounts a ON oa.account_id = a.id '
+            'WHERE a.project_id=? '
+            'ORDER BY oa.performed_at DESC',
+            (project_id,)
+        ).fetchall()
+        conn.close()
+
+        with open(out_file, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(['site', 'type', 'target_url', 'context', 'performed_at'])
+            for r in rows:
+                writer.writerow([r['site_name'], r['activity_type'],
+                                r.get('target_url', ''), r.get('context', ''),
+                                r['performed_at']])
+
+    elif export_type == 'content':
+        from db import get_generated_content
+        rows = get_generated_content(project_id)
+
+        with open(out_file, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow(['site', 'type', 'content', 'platform', 'anchor', 'used', 'created'])
+            for r in rows:
+                writer.writerow([r['site_name'], r['content_type'],
+                                r['content_text'][:200], r.get('platform_type', ''),
+                                r.get('anchor_text', ''),
+                                'yes' if r.get('used_at') else 'no',
+                                r['created_at']])
+
+    ok(f"Exported to: {out_file}")
+    info(f"{export_type}: {len(rows) if 'rows' in dir() else 0} records")
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ trigger: always_on
 ## Workflow Chính
 
 - `/entity-builder` → Chạy workflow tại `.agent/workflows/entity-builder.md`
+- `/bmad` → Chạy workflow tại `.agent/workflows/bmad.md` - Framework BMAD Method (Phân tích, Thiết kế, Thực thi Agile)
 
 ## Thư Mục Quan Trọng
 

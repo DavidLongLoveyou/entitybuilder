@@ -1,0 +1,18 @@
+{
+  "brand_name": "vinamilk",
+  "tagline": "",
+  "niche": "milk and yogourt",
+  "money_site": "https:\\\\www.vinamilk.com",
+  "nap": {
+    "name": "vinamilk",
+    "address": "",
+    "phone": "",
+    "email": ""
+  },
+  "gmail": {
+    "address": "thenaturelabels@gmail.com",
+    "password": "Phanduchuy1."
+  },
+  "bio_mode": "ai",
+  "captcha_provider": "gemini"
+}

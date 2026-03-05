@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entity Builder V2 — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-left">
+            <h1>🏗️ Entity Builder <span class="v2">V2</span></h1>
+        </div>
+        <div class="header-center">
+            <select id="project-select" onchange="loadProject(this.value)">
+                <option value="">Select Project...</option>
+                {% for p in projects %}
+                <option value="{{ p.name }}">{{ p.brand }} ({{ p.niche }})</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-accent" onclick="showModal('new-project-modal')">+ New Project</button>
+        </div>
+        <div class="header-right">
+            <div class="worker-control">
+                <label>Workers: <span id="worker-count">{{ config.max_workers }}</span></label>
+                <input type="range" id="worker-slider" min="1" max="20" value="{{ config.max_workers }}"
+                    onchange="updateWorkers(this.value)">
+            </div>
+        </div>
+    </header>
+
+    <!-- ALERTS BAR -->
+    <div id="alerts-bar" class="alerts-bar"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+        <!-- STATS ROW -->
+        <div class="stats-row" id="stats-row">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-total">—</div>
+                <div class="stat-label">Total Tasks</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-value" id="stat-success">—</div>
+                <div class="stat-label">✅ Success</div>
+            </div>
+            <div class="stat-card pending">
+                <div class="stat-value" id="stat-pending">—</div>
+                <div class="stat-label">⏳ Pending</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-value" id="stat-human">—</div>
+                <div class="stat-label">⚠️ Human</div>
+            </div>
+            <div class="stat-card failed">
+                <div class="stat-value" id="stat-failed">—</div>
+                <div class="stat-label">❌ Failed</div>
+            </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="action-bar" id="action-bar" style="display:none">
+            <div class="action-group">
+                <select id="phase-select">
+                    <option value="all">All Phases</option>
+                    <optgroup label="── Phase Groups ──">
+                        <option value="setup">🚀 Setup (Register + Login + Profile)</option>
+                        <option value="engage">🔥 Engage (Post + Interact + Comment)</option>
+                    </optgroup>
+                    <optgroup label="── Single Phase ──">
+                        <option value="register">📝 Register</option>
+                        <option value="login">🔑 Login</option>
+                        <option value="profile">👤 Profile</option>
+                        <option value="post">📄 Post</option>
+                        <option value="interact">🔄 Interact</option>
+                        <option value="comment">💬 Comment</option>
+                    </optgroup>
+                </select>
+                <button class="btn btn-success" onclick="runExec(false)">▶ Run</button>
+                <button class="btn btn-outline" onclick="runExec(true)">🔍 Dry Run</button>
+                <label class="toggle-label"
+                    style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:0.85em;color:#aaa">
+                    <input type="checkbox" id="show-browser" checked style="accent-color:#00d4aa"> 👁️ Show Browser
+                </label>
+            </div>
+            <div class="action-group">
+                <button class="btn btn-outline" onclick="showPanel('settings')">⚙️ Settings</button>
+                <button class="btn btn-outline" onclick="showPanel('sites')">🌐 Sites</button>
+                <select id="export-select" onchange="runExport(this.value)">
+                    <option value="">📤 Export...</option>
+                    <option value="accounts">Accounts CSV</option>
+                    <option value="timeline">Timeline CSV</option>
+                    <option value="activity">Activity CSV</option>
+                    <option value="content">Content CSV</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- KANBAN BOARD -->
+        <section class="kanban-section">
+            <h2>📋 Kanban Board</h2>
+            <div class="kanban-board" id="kanban-board">
+                <div class="kanban-column" data-phase="register">
+                    <div class="column-header register">
+                        <span>📝 Register</span>
+                        <span class="count" id="count-register">0</span>
+                    </div>
+                    <div class="column-body" id="col-register"></div>
+                </div>
+                <div class="kanban-column" data-phase="login">
+                    <div class="column-header login">
+                        <span>🔑 Login</span>
+                        <span class="count" id="count-login">0</span>
+                    </div>
+                    <div class="column-body" id="col-login"></div>
+                </div>
+                <div class="kanban-column" data-phase="profile">
+                    <div class="column-header profile">
+                        <span>👤 Profile</span>
+                        <span class="count" id="count-profile">0</span>
+                    </div>
+                    <div class="column-body" id="col-profile"></div>
+                </div>
+                <div class="kanban-column" data-phase="post">
+                    <div class="column-header post">
+                        <span>📄 Post</span>
+                        <span class="count" id="count-post">0</span>
+                    </div>
+                    <div class="column-body" id="col-post"></div>
+                </div>
+                <div class="kanban-column" data-phase="interact">
+                    <div class="column-header interact">
+                        <span>🔄 Interact</span>
+                        <span class="count" id="count-interact">0</span>
+                    </div>
+                    <div class="column-body" id="col-interact"></div>
+                </div>
+                <div class="kanban-column" data-phase="comment">
+                    <div class="column-header comment">
+                        <span>💬 Comment</span>
+                        <span class="count" id="count-comment">0</span>
+                    </div>
+                    <div class="column-body" id="col-comment"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTTOM PANELS -->
+        <div class="panels-grid">
+            <!-- LINK WHEEL -->
+            <section class="panel" id="panel-wheels">
+                <h2>🔗 Link Wheels</h2>
+                <div id="wheels-content" class="panel-body">
+                    <p class="muted">Select a project to view link wheels</p>
+                </div>
+            </section>
+
+            <!-- ACCOUNT AGING -->
+            <section class="panel" id="panel-timeline">
+                <h2>📅 Account Aging</h2>
+                <div id="timeline-content" class="panel-body">
+                    <p class="muted">Select a project to view timeline</p>
+                </div>
+            </section>
+
+            <!-- SCOUT STATUS -->
+            <section class="panel" id="panel-scout">
+                <h2>🔍 Scout Status</h2>
+                <div id="scout-content" class="panel-body">
+                    <p class="muted">Loading...</p>
+                </div>
+            </section>
+
+            <!-- CONTENT INVENTORY -->
+            <section class="panel" id="panel-content">
+                <h2>📝 Content Inventory</h2>
+                <div id="content-inventory" class="panel-body">
+                    <p class="muted">Select a project to view content</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- PROJECT SETTINGS PANEL -->
+        <div class="settings-panel" id="panel-settings" style="display:none">
+            <div class="panels-grid">
+                <section class="panel">
+                    <h2>⚙️ Config Editor</h2>
+                    <div class="panel-body">
+                        <textarea id="config-editor" rows="16" class="code-editor"></textarea>
+                        <button class="btn btn-accent" onclick="saveConfig()" style="margin-top:8px">💾 Save
+                            Config</button>
+                    </div>
+                </section>
+                <section class="panel">
+                    <h2>🌐 Sites Manager</h2>
+                    <div class="panel-body">
+                        <p class="muted">One site per line. Prefix with # to disable.</p>
+                        <textarea id="sites-editor" rows="16" class="code-editor"></textarea>
+                        <div style="display:flex;gap:8px;margin-top:8px">
+                            <button class="btn btn-accent" onclick="saveSites()">💾 Save Sites</button>
+                            <span id="sites-count" class="badge info" style="align-self:center"></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- CONSOLE OUTPUT -->
+        <div class="console-panel" id="console-panel" style="display:none">
+            <h2>📟 Console Output</h2>
+            <pre id="console-output" class="console-output"></pre>
+        </div>
+    </main>
+
+    <!-- NEW PROJECT MODAL -->
+    <div class="modal-overlay" id="new-project-modal" style="display:none"
+        onclick="if(event.target===this)hideModal(this.id)">
+        <div class="modal">
+            <h2>+ New Project</h2>
+            <form onsubmit="createProject(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Project Slug</label>
+                        <input type="text" id="np-name" placeholder="my-brand" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Brand Name</label>
+                        <input type="text" id="np-brand" placeholder="My Brand">
+                    </div>
+                    <div class="form-group">
+                        <label>Niche</label>
+                        <input type="text" id="np-niche" placeholder="Real Estate">
+                    </div>
+                    <div class="form-group">
+                        <label>Money Site</label>
+                        <input type="url" id="np-money" placeholder="https://mybrand.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Gmail</label>
+                        <input type="email" id="np-gmail" placeholder="email@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Gmail App Password</label>
+                        <input type="text" id="np-gpass" placeholder="xxxx xxxx xxxx xxxx">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Sites (one per line)</label>
+                        <textarea id="np-sites" rows="6" placeholder="quora.com\nblogger.com\nabout.me"></textarea>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                    <button type="submit" class="btn btn-accent">Create Project</button>
+                    <button type="button" class="btn btn-outline"
+                        onclick="hideModal('new-project-modal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentProject = null;
+
+        function loadProject(name) {
+            if (!name) return;
+            currentProject = name;
+            document.getElementById('action-bar').style.display = 'flex';
+            loadTasks(name);
+            loadTimeline(name);
+            loadWheels(name);
+            loadAlerts(name);
+            loadContent(name);
+            loadProjectConfig(name);
+            loadProjectSites(name);
+        }
+
+        // === TASKS / KANBAN ===
+        async function loadTasks(project) {
+            try {
+                const res = await fetch(`/api/tasks/${project}`);
+                const data = await res.json();
+                if (data.error) return;
+                const sum = data.summary || {};
+                document.getElementById('stat-total').textContent = data.total_tasks || 0;
+                document.getElementById('stat-success').textContent = sum.SUCCESS || 0;
+                document.getElementById('stat-pending').textContent = sum.PENDING || 0;
+                document.getElementById('stat-human').textContent = sum.HUMAN_NEEDED || 0;
+                document.getElementById('stat-failed').textContent = sum.FAILED || 0;
+
+                const phases = ['register', 'login', 'profile', 'post', 'interact', 'comment'];
+                phases.forEach(phase => {
+                    const col = document.getElementById(`col-${phase}`);
+                    const count = document.getElementById(`count-${phase}`);
+                    const pd = data.kanban[phase] || { tasks: [], total: 0 };
+                    count.textContent = pd.total;
+                    col.innerHTML = '';
+                    pd.tasks.forEach(task => {
+                        const card = document.createElement('div');
+                        card.className = `task-card ${task.status.toLowerCase().replace('_', '-')}`;
+                        const icon = { 'SUCCESS': '✅', 'PENDING': '⏳', 'HUMAN_NEEDED': '⚠️', 'FAILED': '❌' }[task.status] || '❓';
+                        card.innerHTML = `<div class="card-site">${icon} ${task.site_name}</div>
+                        ${task.human_reason ? `<div class="card-reason">${task.human_reason}</div>` : ''}`;
+                        col.appendChild(card);
+                    });
+                });
+            } catch (e) { console.error('Tasks:', e); }
+        }
+
+        // === TIMELINE ===
+        async function loadTimeline(project) {
+            try {
+                const res = await fetch(`/api/timeline/${project}`);
+                const data = await res.json();
+                const el = document.getElementById('timeline-content');
+                if (!data.timeline || !data.timeline.length) { el.innerHTML = '<p class="muted">No accounts yet</p>'; return; }
+                let html = `<div class="timeline-stats"><span class="badge info">${data.total_accounts} accounts</span>
+                <span class="badge success">${data.ready_for_seeding} ready (7+ days)</span></div><div class="timeline-bars">`;
+                const now = Date.now();
+                data.timeline.forEach(t => {
+                    const days = Math.floor((now - new Date(t.registered_at).getTime()) / 86400000);
+                    const width = Math.min(days * 5, 100);
+                    html += `<div class="timeline-row"><span class="tl-site">${t.site_name}</span>
+                    <div class="tl-bar"><div class="tl-fill ${days >= 7 ? 'bar-ready' : 'bar-aging'}" style="width:${width}%"></div></div>
+                    <span class="tl-days">${days}d</span></div>`;
+                });
+                el.innerHTML = html + '</div>';
+            } catch (e) { console.error('Timeline:', e); }
+        }
+
+        // === WHEELS ===
+        async function loadWheels(project) {
+            try {
+                const res = await fetch(`/api/wheels/${project}`);
+                const data = await res.json();
+                const el = document.getElementById('wheels-content');
+                if (data.error || !data.suggestions?.length) { el.innerHTML = '<p class="muted">Not enough sites</p>'; return; }
+                let html = `<div class="recommendation">${data.recommendation}</div>`;
+                data.suggestions.forEach(s => {
+                    html += `<div class="wheel-card"><div class="wheel-header"><strong>${s.wheel_name}</strong>
+                    <span class="badge ${s.priority === 'high' ? 'badge-high' : 'badge-med'}">${s.priority}</span>
+                    <span class="badge info">${s.size} sites</span></div>
+                    <div class="wheel-sites">${s.sites.join(' → ')}</div>
+                    <div class="wheel-strategy">${s.strategy}</div></div>`;
+                });
+                if (data.warnings?.length) { html += '<div class="wheel-warnings">' + data.warnings.map(w => `<div class="warning-item">⚠️ ${w}</div>`).join('') + '</div>'; }
+                el.innerHTML = html;
+            } catch (e) { console.error('Wheels:', e); }
+        }
+
+        // === ALERTS ===
+        async function loadAlerts(project) {
+            try {
+                const res = await fetch(`/api/alerts/${project}`);
+                const data = await res.json();
+                const bar = document.getElementById('alerts-bar');
+                if (!data.alerts?.length) { bar.innerHTML = ''; bar.style.display = 'none'; return; }
+                bar.style.display = 'flex';
+                bar.innerHTML = data.alerts.map(a => `<div class="alert alert-${a.type}"><span>${a.icon} ${a.title}</span>
+                <small>${a.detail}</small>${a.action ? `<code>${a.action}</code>` : ''}</div>`).join('');
+            } catch (e) { console.error('Alerts:', e); }
+        }
+
+        // === CONTENT ===
+        async function loadContent(project) {
+            try {
+                const res = await fetch(`/api/content/${project}`);
+                const data = await res.json();
+                const el = document.getElementById('content-inventory');
+                if (data.error || !data.total) { el.innerHTML = '<p class="muted">No content. Run /scout.</p>'; return; }
+                let html = `<div class="content-stats"><span class="badge info">${data.total} total</span>
+                <span class="badge success">${data.unused} unused</span></div><div class="content-types">`;
+                for (const [type, count] of Object.entries(data.by_type)) {
+                    const icons = { bio: '👤', blog_post: '📄', comment: '💬' };
+                    html += `<div class="content-type-card"><span>${icons[type] || '📝'} ${type}</span><strong>${count}</strong></div>`;
+                }
+                el.innerHTML = html + '</div>';
+            } catch (e) { console.error('Content:', e); }
+        }
+
+        // === SCOUT STATUS ===
+        async function loadScoutStatus() {
+            try {
+                const res = await fetch('/api/scout/status');
+                const data = await res.json();
+                const el = document.getElementById('scout-content');
+                const s = data.summary || {};
+                if (!s.total) { el.innerHTML = '<p class="muted">No sites scouted. Run /scout.</p>'; return; }
+                let html = `<div class="scout-stats"><span class="badge info">${s.total} scouted</span>
+                <span class="badge success">${s.active} active</span><span class="badge warning">${s.stale} stale</span></div><div class="scout-list">`;
+                (s.sites || []).forEach(x => {
+                    html += `<div class="scout-item">${x.status === 'stale' ? '⚠️' : '✅'} <strong>${x.site}</strong>
+                <span class="muted">${x.category}</span><span>S:${x.success} F:${x.fail}</span></div>`;
+                });
+                html += '</div>';
+                if (data.stale_recipes?.length) html += '<div class="stale-alert">⚠️ Re-scout: ' + data.stale_recipes.map(r => r.site_name).join(', ') + '</div>';
+                el.innerHTML = html;
+            } catch (e) { console.error('Scout:', e); }
+        }
+
+        // === WORKER CONTROL ===
+        async function updateWorkers(val) {
+            document.getElementById('worker-count').textContent = val;
+            await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_workers: +val }) }).catch(() => { });
+        }
+
+        // === CONTROL CENTER: CONFIG ===
+        async function loadProjectConfig(name) {
+            const res = await fetch(`/api/projects/${name}/config`);
+            const data = await res.json();
+            document.getElementById('config-editor').value = JSON.stringify(data, null, 2);
+        }
+        async function saveConfig() {
+            if (!currentProject) return;
+            try {
+                const data = JSON.parse(document.getElementById('config-editor').value);
+                const res = await fetch(`/api/projects/${currentProject}/config`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                if (result.success) alert('✅ Config saved!');
+                else alert('❌ ' + (result.error || 'Save failed'));
+            } catch (e) { alert('❌ Invalid JSON: ' + e.message); }
+        }
+
+        // === CONTROL CENTER: SITES ===
+        async function loadProjectSites(name) {
+            const res = await fetch(`/api/projects/${name}/sites`);
+            const data = await res.json();
+            document.getElementById('sites-editor').value = data.sites || '';
+            document.getElementById('sites-count').textContent = `${data.count} active sites`;
+        }
+        async function saveSites() {
+            if (!currentProject) return;
+            const res = await fetch(`/api/projects/${currentProject}/sites`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sites: document.getElementById('sites-editor').value })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('sites-count').textContent = `${data.count} active sites`;
+                alert('✅ Sites saved!');
+                loadProject(currentProject);
+            }
+        }
+
+        // === CONTROL CENTER: EXEC ===
+        async function runExec(dryRun) {
+            if (!currentProject) return;
+            const phase = document.getElementById('phase-select').value;
+            const workers = document.getElementById('worker-slider').value;
+            const showBrowser = document.getElementById('show-browser').checked;
+            const panel = document.getElementById('console-panel');
+            const output = document.getElementById('console-output');
+            panel.style.display = 'block';
+
+            const phaseLabel = {
+                setup: 'Setup (register+login+profile)',
+                engage: 'Engage (post+interact+comment)',
+                all: 'All Phases'
+            }[phase] || phase;
+
+            output.textContent = `▶ Running: python run.py ${currentProject} --phase ${phase} --exec --workers ${workers}${showBrowser ? '' : ' --headless'} ${dryRun ? '--dry-run' : ''}\n\n⏳ Phase: ${phaseLabel}\n🌐 Browser: ${showBrowser ? 'VISIBLE' : 'Headless'}\n\nPlease wait...`;
+            try {
+                const res = await fetch(`/api/exec/${currentProject}/${phase}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ workers: +workers, headless: !showBrowser, dry_run: dryRun })
+                });
+                const data = await res.json();
+                let result = '';
+                if (data.stdout) result += data.stdout;
+                if (data.stderr) result += '\n--- STDERR ---\n' + data.stderr;
+                if (data.error) result += '\n❌ ERROR: ' + data.error;
+                if (!result.trim()) result = '(No output)';
+                result += '\n\n📋 Command: ' + (data.command || 'N/A');
+                output.textContent = result;
+                if (data.success) loadProject(currentProject);
+            } catch (e) { output.textContent = '❌ Error: ' + e.message; }
+        }
+        async function runExport(type) {
+            if (!type || !currentProject) return;
+            document.getElementById('export-select').value = '';
+            const panel = document.getElementById('console-panel');
+            const output = document.getElementById('console-output');
+            panel.style.display = 'block';
+            output.textContent = `📤 Exporting ${type}...`;
+            try {
+                const res = await fetch(`/api/exec/${currentProject}/all`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dry_run: true })
+                });
+                output.textContent = `✅ Export command: python run.py ${currentProject} --export ${type}\n(Run this in terminal for CSV output)`;
+            } catch (e) { output.textContent = '❌ ' + e.message; }
+        }
+
+        // === CONTROL CENTER: CREATE PROJECT ===
+        async function createProject(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('np-name').value,
+                brand_name: document.getElementById('np-brand').value,
+                niche: document.getElementById('np-niche').value,
+                money_site: document.getElementById('np-money').value,
+                gmail_address: document.getElementById('np-gmail').value,
+                gmail_password: document.getElementById('np-gpass').value,
+                sites: document.getElementById('np-sites').value,
+            };
+            const res = await fetch('/api/projects/create', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.success) {
+                alert(`✅ Project "${result.project}" created!`);
+                hideModal('new-project-modal');
+                location.reload();
+            } else { alert('❌ ' + (result.error || 'Failed')); }
+        }
+
+        // === UI HELPERS ===
+        function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function hideModal(id) { document.getElementById(id).style.display = 'none'; }
+        function showPanel(type) {
+            const p = document.getElementById('panel-settings');
+            p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // === INIT ===
+        document.addEventListener('DOMContentLoaded', () => {
+            loadScoutStatus();
+            setInterval(() => {
+                if (currentProject) loadProject(currentProject);
+                loadScoutStatus();
+            }, 30000);
+        });
+    </script>
+</body>
+
+</html>

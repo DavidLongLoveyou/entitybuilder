@@ -1,7 +1,14 @@
-# Entity Builder Requirements
-# Core dependencies for Python scripts
+# Entity Builder V2 — Requirements
+# Core dependencies for automation framework
 
-datetime
-json
-random
-time
+# Browser automation
+playwright>=1.40.0
+
+# Dashboard
+flask>=3.0.0
+
+# AI CAPTCHA solver
+google-generativeai>=0.3.0
+
+# IMAP (already in stdlib: imaplib, email)
+# SQLite (already in stdlib: sqlite3)
