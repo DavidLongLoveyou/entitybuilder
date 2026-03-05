@@ -1,0 +1,54 @@
+{
+  "session_id": "20260305_163028",
+  "project": "vinamilk",
+  "state": "SITE_LOOP",
+  "current_step": "validate",
+  "created_at": "2026-03-05T16:30:28.599016",
+  "updated_at": "2026-03-05T16:36:24.322044",
+  "steps_completed": [
+    {
+      "state": "BIO_REVIEW",
+      "timestamp": "2026-03-05T16:30:28.606456"
+    },
+    {
+      "state": "BIO_DONE",
+      "timestamp": "2026-03-05T16:31:03.340644",
+      "details": {
+        "bio_confirmed": true
+      }
+    },
+    {
+      "state": "GMAIL_AUTH",
+      "timestamp": "2026-03-05T16:31:03.349116"
+    },
+    {
+      "state": "SITE_LOOP",
+      "timestamp": "2026-03-05T16:31:03.353909"
+    },
+    {
+      "state": "GMAIL_DONE",
+      "timestamp": "2026-03-05T16:36:14.723725",
+      "details": {
+        "gmail_logged_in": true
+      }
+    },
+    {
+      "state": "BIO_DONE",
+      "timestamp": "2026-03-05T16:36:24.283775",
+      "details": {
+        "bio_confirmed": true
+      }
+    },
+    {
+      "state": "SITE_LOOP",
+      "timestamp": "2026-03-05T16:36:24.291393"
+    }
+  ],
+  "current_site": "about.me",
+  "sites_done": [],
+  "sites_failed": [],
+  "sites_human_needed": [],
+  "gmail_logged_in": true,
+  "bio_confirmed": true,
+  "notes": ""
+}

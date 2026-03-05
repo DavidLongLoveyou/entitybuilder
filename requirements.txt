@@ -1,0 +1,7 @@
+# Entity Builder Requirements
+# Core dependencies for Python scripts
+
+datetime
+json
+random
+time

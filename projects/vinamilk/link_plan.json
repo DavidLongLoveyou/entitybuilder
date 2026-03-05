@@ -1,0 +1,219 @@
+{
+  "money_site": "https://vinamilk.com",
+  "wheels": [
+    {
+      "name": "blog",
+      "chain": [
+        "blogger.com",
+        "wordpress.com",
+        "quora.com",
+        "about.me"
+      ],
+      "links": [
+        {
+          "from": "blogger.com",
+          "to_site": "wordpress.com",
+          "to_url": "[profile URL of wordpress.com]",
+          "placement": "profile_bio",
+          "type": "wheel",
+          "wheel": "blog"
+        },
+        {
+          "from": "blogger.com",
+          "to_site": "money_site",
+          "to_url": "https://vinamilk.com",
+          "placement": "profile_bio",
+          "type": "money_site",
+          "wheel": "blog"
+        },
+        {
+          "from": "wordpress.com",
+          "to_site": "quora.com",
+          "to_url": "[profile URL of quora.com]",
+          "placement": "profile_bio",
+          "type": "wheel",
+          "wheel": "blog"
+        },
+        {
+          "from": "wordpress.com",
+          "to_site": "money_site",
+          "to_url": "https://vinamilk.com",
+          "placement": "profile_bio",
+          "type": "money_site",
+          "wheel": "blog"
+        },
+        {
+          "from": "quora.com",
+          "to_site": "about.me",
+          "to_url": "[profile URL of about.me]",
+          "placement": "answer_post",
+          "type": "wheel",
+          "wheel": "blog"
+        },
+        {
+          "from": "quora.com",
+          "to_site": "money_site",
+          "to_url": "https://vinamilk.com",
+          "placement": "answer_post",
+          "type": "money_site",
+          "wheel": "blog"
+        },
+        {
+          "from": "about.me",
+          "to_site": "blogger.com",
+          "to_url": "[profile URL of blogger.com]",
+          "placement": "social_links",
+          "type": "wheel",
+          "wheel": "blog"
+        },
+        {
+          "from": "about.me",
+          "to_site": "money_site",
+          "to_url": "https://vinamilk.com",
+          "placement": "social_links",
+          "type": "money_site",
+          "wheel": "blog"
+        }
+      ],
+      "size": 4
+    }
+  ],
+  "chain": [
+    "blogger.com",
+    "wordpress.com",
+    "quora.com",
+    "about.me"
+  ],
+  "links": [
+    {
+      "from": "blogger.com",
+      "to_site": "wordpress.com",
+      "to_url": "[profile URL of wordpress.com]",
+      "placement": "profile_bio",
+      "type": "wheel",
+      "wheel": "blog"
+    },
+    {
+      "from": "blogger.com",
+      "to_site": "money_site",
+      "to_url": "https://vinamilk.com",
+      "placement": "profile_bio",
+      "type": "money_site",
+      "wheel": "blog"
+    },
+    {
+      "from": "wordpress.com",
+      "to_site": "quora.com",
+      "to_url": "[profile URL of quora.com]",
+      "placement": "profile_bio",
+      "type": "wheel",
+      "wheel": "blog"
+    },
+    {
+      "from": "wordpress.com",
+      "to_site": "money_site",
+      "to_url": "https://vinamilk.com",
+      "placement": "profile_bio",
+      "type": "money_site",
+      "wheel": "blog"
+    },
+    {
+      "from": "quora.com",
+      "to_site": "about.me",
+      "to_url": "[profile URL of about.me]",
+      "placement": "answer_post",
+      "type": "wheel",
+      "wheel": "blog"
+    },
+    {
+      "from": "quora.com",
+      "to_site": "money_site",
+      "to_url": "https://vinamilk.com",
+      "placement": "answer_post",
+      "type": "money_site",
+      "wheel": "blog"
+    },
+    {
+      "from": "about.me",
+      "to_site": "blogger.com",
+      "to_url": "[profile URL of blogger.com]",
+      "placement": "social_links",
+      "type": "wheel",
+      "wheel": "blog"
+    },
+    {
+      "from": "about.me",
+      "to_site": "money_site",
+      "to_url": "https://vinamilk.com",
+      "placement": "social_links",
+      "type": "money_site",
+      "wheel": "blog"
+    }
+  ],
+  "diagram": "┌─────────────────────────────────────────────┐\n│            🔗 LINK WHEEL PLAN                │\n└─────────────────────────────────────────────┘\n\n  📊 4 sites | 1 wheel(s) | Max 6/wheel\n\n  ── Wheel 1: BLOG (4 sites) ──────────────────────────\n\n    blogger.com  ──→  wordpress.com\n    wordpress.com  ──→  quora.com\n    quora.com  ──→  about.me\n    about.me  ──→  blogger.com  ↩️\n    ───────────────────────────────────\n    ↳ Tất cả → https://vinamilk.com\n\n  📈 Tổng: 4 sites | 4 wheel links | 4 money links",
+  "sites_analysis": [
+    {
+      "site": "blogger.com",
+      "known": true,
+      "category": "blog",
+      "best_placement": "profile_bio",
+      "max_links": 1,
+      "clickable": true,
+      "note": "Website field in profile settings",
+      "all_placements": [
+        "profile_bio",
+        "blog_post",
+        "about_widget"
+      ]
+    },
+    {
+      "site": "wordpress.com",
+      "known": true,
+      "category": "blog",
+      "best_placement": "profile_bio",
+      "max_links": 1,
+      "clickable": true,
+      "note": "Website URL in Gravatar/profile",
+      "all_placements": [
+        "profile_bio",
+        "blog_post",
+        "comment"
+      ]
+    },
+    {
+      "site": "quora.com",
+      "known": true,
+      "category": "qa",
+      "best_placement": "answer_post",
+      "max_links": 2,
+      "clickable": true,
+      "note": "Links in answers, nofollow",
+      "all_placements": [
+        "profile_bio",
+        "profile_credentials",
+        "answer_post",
+        "space"
+      ]
+    },
+    {
+      "site": "about.me",
+      "known": true,
+      "category": "profile",
+      "best_placement": "social_links",
+      "max_links": 5,
+      "clickable": true,
+      "note": "Social media links section",
+      "all_placements": [
+        "profile_bio",
+        "social_links"
+      ]
+    }
+  ],
+  "non_clickable": [],
+  "config": {
+    "max_per_wheel": 6,
+    "min_per_wheel": 2,
+    "total_wheels": 1,
+    "total_sites": 4
+  }
+}

@@ -1,0 +1,31 @@
+{
+    "bios": {
+        "short": "Xcloudphone builds Physical ARM Mainboards for 24/7 industrial uptime and 100% hardware integrity, eliminating software-virtualization account flags.",
+        "medium": "Xcloudphone builds Physical ARM Mainboards engineered for 24/7 industrial uptime and 100% hardware integrity. Our hardware solution eliminates software-based virtualization, which is the primary cause of account flags in high-risk environments. By stripping batteries and screens, we deliver unparalleled stability for continuous operations.",
+        "long": "Xcloudphone builds Physical ARM Mainboards engineered for 24/7 industrial uptime and 100% hardware integrity. Our purpose-built hardware solution eliminates software-based virtualization, which remains the primary cause of account flags in high-risk operational environments. By stripping away consumer components like batteries and screens, our mainboards operate continuously without thermal throttling or hardware degradation. We deliver unparalleled network stability and physical device authenticity for automation, mobile farming, and continuous operations globally."
+    },
+    "keywords": [
+        "physical ARM mainboards",
+        "hardware-based mobile operation",
+        "unvirtualized phone arrays",
+        "industrial uptime solutions",
+        "account flag prevention",
+        "battery-less ARM devices",
+        "mobile farming hardware",
+        "how to avoid software virtualization flags",
+        "best hardware for mobile automation",
+        "reliable physical Android devices for farms"
+    ],
+    "entity_descriptors": [
+        "Hardware Manufacturer",
+        "Mobile Virtualization Alternative",
+        "Industrial Automation Equipment",
+        "Physical ARM Infrastructure"
+    ],
+    "content_angles": [
+        "Why Software Virtualization Causes Account Flags (And How to Stop It)",
+        "Physical ARM Mainboards vs Emulators for Automation Uptime",
+        "10 Ways Battery-Less Phones Improve Mobile Farm Reliability",
+        "The Hidden Costs of Software Emulation in Industrial Scale"
+    ]
+}
