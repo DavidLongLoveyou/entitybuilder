@@ -28,7 +28,8 @@ class RecipeExecutor:
     ACTIONS = {
         'goto', 'click', 'fill', 'type', 'select', 'wait',
         'screenshot', 'evaluate_js', 'upload', 'wait_for_popup',
-        'check', 'scroll', 'hover', 'press_key', 'verify_email'
+        'check', 'scroll', 'hover', 'press_key', 'verify_email',
+        'google_oauth', 'check_url', 'wait_for_url',
     }
 
     def __init__(self, browser_engine=None, captcha_solver=None):
@@ -254,6 +255,93 @@ class RecipeExecutor:
                     return True
                 else:
                     print(f"  ⚠️  Email verification failed for {site_name}")
+                    return False
+
+            elif action == 'google_oauth':
+                """
+                Handle Google OAuth sign-in.
+                Since Gmail is already logged in (shared context),
+                clicking 'Sign in with Google' will auto-select the account.
+                Popup or redirect flow both handled.
+                """
+                trigger_selector = step.get('selector', '')
+                email = step.get('email', '')
+                timeout = step.get('timeout', 15000)
+
+                if trigger_selector:
+                    try:
+                        # Try popup flow first
+                        async with page.context.expect_page(timeout=5000) as popup_info:
+                            await page.wait_for_selector(trigger_selector, timeout=timeout)
+                            await page.click(trigger_selector)
+                        popup = await popup_info.value
+                        await popup.wait_for_load_state('domcontentloaded')
+                        await asyncio.sleep(2)
+
+                        # If account chooser appears (and Gmail is logged in), click the account
+                        try:
+                            if email:
+                                account_sel = f'[data-email="{email}"]'
+                                await popup.wait_for_selector(account_sel, timeout=5000)
+                                await popup.click(account_sel)
+                            else:
+                                # Click first account in list
+                                await popup.wait_for_selector('[data-authuser]', timeout=5000)
+                                await popup.click('[data-authuser]:first-child')
+                            await asyncio.sleep(3)
+                        except Exception:
+                            # No account chooser — might have auto-selected
+                            pass
+
+                        # Wait for popup to close (OAuth complete)
+                        try:
+                            await popup.wait_for_event('close', timeout=10000)
+                        except Exception:
+                            pass
+
+                    except Exception:
+                        # Fallback: redirect flow (no popup)
+                        try:
+                            await page.wait_for_selector(trigger_selector, timeout=timeout)
+                            await page.click(trigger_selector)
+                            await asyncio.sleep(3)
+                            # Account chooser in same tab
+                            if email:
+                                try:
+                                    account_sel = f'[data-email="{email}"]'
+                                    await page.wait_for_selector(account_sel, timeout=5000)
+                                    await page.click(account_sel)
+                                    await asyncio.sleep(3)
+                                except Exception:
+                                    pass
+                        except Exception as e2:
+                            print(f"  ⚠️  google_oauth fallback also failed: {e2}")
+                            return False
+
+                else:
+                    # No trigger — Google session already active (skip)
+                    print(f"  ℹ️  google_oauth: no selector, assuming session active")
+
+                return True
+
+            elif action == 'check_url':
+                """Verify current page URL contains expected string."""
+                expected = step.get('contains', '')
+                current = page.url
+                if expected and expected not in current:
+                    print(f"  ⚠️  check_url failed: expected '{expected}' in '{current}'")
+                    return step.get('required', False) is False  # soft fail by default
+                return True
+
+            elif action == 'wait_for_url':
+                """Wait until URL contains expected string."""
+                expected = step.get('contains', '')
+                timeout = step.get('timeout', 15000)
+                try:
+                    await page.wait_for_url(f'**{expected}**', timeout=timeout)
+                    return True
+                except Exception:
+                    print(f"  ⚠️  wait_for_url timeout: '{expected}'")
                     return False
 
         except Exception as e:
